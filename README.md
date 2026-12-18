@@ -10,7 +10,7 @@ Drei Parks bieten verschiedene Höhen, sichere und riskante Wege, bewegliche Pla
 ## Anpassungen
 - Levelgeometrie, Würste, Patrouillen, Checkpoints, Ziel und Hungergrundrate: `src/data/levels.js`.
 - Schwierigkeit wirkt auf Hunger-Drain und Trefferverlust; Hungergeschwindigkeit und Qualität lassen sich auch im Einstellungsmenü ändern.
-- Steuerung/Physik: `src/game/World.js`; Gegner und Audio: `src/game/Actors.js`; HUD: `src/ui/HUD.js`; Spielzustände und Eingaben: `src/main.js`.
+- Steuerung/Physik: `src/game/Physics.js` (Capsule-Kollisionen) und `src/game/World.js` (3D-Welt); Gegner und Audio: `src/game/Actors.js`; HUD: `src/ui/HUD.js`; Spielzustände und Eingaben: `src/main.js`.
 
 Three.js wird über eine feste CDN-Version geladen. Für den ersten Aufruf ist Internetzugang nötig.
 
