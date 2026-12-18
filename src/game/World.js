@@ -93,6 +93,29 @@ function surface(kind){
 }
 function mat(color,roughness=.82,texture=null){return new THREE.MeshStandardMaterial({color,roughness,map:texture?surface(texture):null,bumpMap:texture?surface(texture):null,bumpScale:texture==='fur'?.035:.055});}
 function addPart(group,geometry,material,x=0,y=0,z=0){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;}
+function detailBoards(group,sx,sy,sz,material,crate=false){
+  const boardH=.2, gap=.035, faceZ=sz/2+.018, faceX=sx/2+.018;
+  // Individual rough-sawn boards wrap the crate so every side has a real edge and seam.
+  for(let y=-sy/2+boardH/2;y<sy/2;y+=boardH+gap){
+    for(const side of [-1,1]){
+      addPart(group,new THREE.BoxGeometry(Math.max(.12,sx-.08),boardH,.045),material,0,y,side*faceZ);
+      addPart(group,new THREE.BoxGeometry(.045,boardH,Math.max(.12,sz-.08)),material,side*faceX,y,0);
+    }
+  }
+  const frame=mat(0x513824,.92,'wood');
+  for(const x of [-1,1])for(const z of [-1,1])addPart(group,new THREE.BoxGeometry(.105,sy+.06,.105),frame,x*(sx/2-.07),0,z*(sz/2-.07));
+  if(crate){
+    const brace=addPart(group,new THREE.BoxGeometry(Math.min(sx,sz)*.1,Math.hypot(sx,sy)*.92,.075),frame,0,0,-faceZ-.025);
+    brace.rotation.z=Math.atan2(sy,sx)*-1;
+    const brace2=addPart(group,new THREE.BoxGeometry(Math.min(sx,sz)*.1,Math.hypot(sx,sy)*.92,.075),frame,0,0,-faceZ-.026);
+    brace2.rotation.z=Math.atan2(sy,sx);
+    const nail=new THREE.MeshStandardMaterial({color:0x34383a,metalness:.72,roughness:.36});
+    for(const x of [-1,1])for(const y of [-1,1])addPart(group,new THREE.SphereGeometry(.025,8,6),nail,x*(sx/2-.13),y*(sy/2-.12),-faceZ-.07);
+  }
+  // Separate top planks leave thin dark joints instead of one flat slab.
+  const topMat=mat(0x9b704d,.88,'wood');
+  for(let z=-sz/2+.12;z<sz/2;z+=.28)addPart(group,new THREE.BoxGeometry(Math.max(.12,sx-.08),.055,Math.min(.25,sz/2-z)),topMat,0,sy/2+.025,z+.12);
+}
 function buildPlatform(p,color){
   const g=new THREE.Group(),top=p.top||0,height=Math.max(top,.24),kind=p.kind;
   const finish=kind==='grass'?'grass':kind==='stone'?'stone':kind==='roof'?'roof':kind==='pipe'||kind==='container'?'metal':'wood';
@@ -104,8 +127,10 @@ function buildPlatform(p,color){
     // The inclined ramp mesh is attached by LevelScene; keep its AABB-free render root.
   }else{
     addPart(g,new THREE.BoxGeometry(p.sx,height,p.sz),mat(color,.88,finish),0,top-height/2,0);
-    if(kind==='crate'){
-      const brace=mat(0x563a25,.9,'wood');for(const sign of [-1,1]){addPart(g,new THREE.BoxGeometry(.12,height+.025,.1),brace,sign*(p.sx/2-.12),top/2,0);addPart(g,new THREE.BoxGeometry(p.sx,.09,.08),brace,0,top*.72,sign*(p.sz/2-.06));}
+    if(kind==='crate'||kind==='wood')detailBoards(g,p.sx,height,p.sz,mat(0x8e613b,.91,'wood'),kind==='crate');
+    if(kind==='stone'||kind==='wall'){
+      const mortar=mat(0x9c9b90,.98,'stone'),block=mat(0xa6a59a,.95,'stone');
+      for(let row=0,y=-height/2+.16;y<height/2;row++,y+=.38){const bw=1.05,offset=row%2?-.5:0;for(let x=-p.sx/2+bw/2+offset;x<p.sx/2;x+=bw){if(Math.abs(x)>p.sx/2-.25)continue;for(const side of [-1,1])addPart(g,new THREE.BoxGeometry(Math.min(bw-.045,p.sx-.08),.31,.045),block,x,y,side*(p.sz/2+.02));}}
     }
     if(kind==='roof')for(let z=-p.sz/2+.24;z<p.sz/2;z+=.42)addPart(g,new THREE.BoxGeometry(p.sx+.04,.045,.36),mat(0x4d5a5d,.94,'roof'),0,top+.025,z);
     if(kind==='moving'){addPart(g,new THREE.BoxGeometry(.11,.12,p.sz),mat(0x4b3325,.88,'wood'),-p.sx*.32,top+.07,0);addPart(g,new THREE.BoxGeometry(.11,.12,p.sz),mat(0x4b3325,.88,'wood'),p.sx*.32,top+.07,0);}
@@ -132,8 +157,12 @@ function buildSolid(o,color){
     for(const x of [-1,1])addPart(g,new THREE.BoxGeometry(.1,o.sy+.03,.1),mat(0x39464a,.6,'metal'),x*(o.sx/2-.08),0,o.sz/2-.08);
   }else if(o.kind==='crate'){
     addPart(g,new THREE.BoxGeometry(o.sx,o.sy,o.sz),mat(color,.9,'wood'));
-    const plank=mat(0x533722,.9,'wood');for(const x of [-1,1])for(const z of [-1,1])addPart(g,new THREE.BoxGeometry(.09,o.sy+.02,.09),plank,x*(o.sx/2-.08),0,z*(o.sz/2-.08));
-    for(let y=-o.sy*.3;y<o.sy*.5;y+=.38)addPart(g,new THREE.BoxGeometry(o.sx+.02,.035,o.sz+.02),plank,0,y,0);
+    detailBoards(g,o.sx,o.sy,o.sz,mat(0x8e613b,.91,'wood'),true);
+  }else if(o.kind==='wall'){
+    addPart(g,new THREE.BoxGeometry(o.sx,o.sy,o.sz),mat(color,.96,'brick'));
+    const shades=[0x978e7c,0xa69b87,0x897f70,0xb0a38e].map(c=>mat(c,.94,'brick'));
+    const brickW=.78,brickH=.32,face=o.sz/2+.025;
+    for(let row=0,y=-o.sy/2+brickH/2;y<o.sy/2;row++,y+=brickH+.045){const offset=row%2?-.38:0;for(let x=-o.sx/2+brickW/2+offset;x<o.sx/2;x+=brickW){if(Math.abs(x)>o.sx/2-.18)continue;for(const side of [-1,1])addPart(g,new THREE.BoxGeometry(Math.min(brickW,o.sx-.05),brickH,.055),shades[(row+Math.floor((x+o.sx)/brickW))%shades.length],x,y,side*face);}}
   }else{
     const tex=o.kind==='wall'?'brick':surfaceKind;addPart(g,new THREE.BoxGeometry(o.sx,o.sy,o.sz),mat(color,.88,tex));
   }
