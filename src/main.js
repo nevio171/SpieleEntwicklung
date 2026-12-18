@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import {levels} from './data/levels.js?v=rebuild-3';
-import {LevelScene,CameraRig,DogPlayer} from './game/World.js?v=rebuild-3';
-import {Physics} from './game/Physics.js?v=rebuild-3';
-import {Actors,AudioSystem} from './game/Actors.js?v=rebuild-3';
-import {HUD,fmt} from './ui/HUD.js?v=rebuild-3';
+import {levels} from './data/levels.js?v=alive-world-1';
+import {LevelScene,CameraRig,DogPlayer} from './game/World.js?v=alive-world-1';
+import {Physics} from './game/Physics.js?v=alive-world-1';
+import {Actors,AudioSystem} from './game/Actors.js?v=alive-world-1';
+import {HUD,fmt} from './ui/HUD.js?v=alive-world-1';
 
 const canvas=document.getElementById('game-canvas'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,120),clock=new THREE.Clock(),hud=new HUD(),audio=new AudioSystem();
@@ -19,7 +19,7 @@ function finish(win){state=win?'result':'gameover';hud.show('result-screen');doc
 function caught(){hunger=Math.max(0,hunger-(difficulty==='hard'?18:12));audio.play('bark');hud.toast('Erwischt! Der Schreck kostet Hunger.');if(hunger<=0)finish(false);}
 function run(dt){time+=dt;elapsed+=dt;world.update(time);const input=getInput(),wasGrounded=player.grounded;const oldY=player.pos.y;player.update(dt,input,cam.yaw,physics,hunger,boost);if(player.pos.y<oldY-.4&&player.grounded)audio.play('step');if(input.jump&&wasGrounded)audio.play('jump');
  hunger=Math.max(0,hunger-level.hungerDrain*settings.hungerRate*dt*(difficulty==='hard'?1.3:difficulty==='easy'?.75:1));if(boost>0){boost-=dt;player.velocity.x*=1.005;player.velocity.z*=1.005;}
- for(const w of world.items){if(w.active&&player.pos.distanceTo(new THREE.Vector3(w.x,w.y,w.z))<1.15){w.active=false;w.mesh.visible=false;sausageCount++;hunger=Math.min(100,hunger+(w.kind==='gold'?34:22));if(w.kind==='boost'){boost=5;audio.play('boost');hud.toast('Turbo-Wurst! Tempo für kurze Zeit.');}else audio.play('catch');}}
+ for(const w of world.items){if(w.active&&player.pos.distanceTo(new THREE.Vector3(w.x,w.y,w.z))<1.15){w.active=false;w.mesh.visible=false;sausageCount++;player.eat();hunger=Math.min(100,hunger+(w.kind==='gold'?34:22));if(w.kind==='boost'){boost=5;audio.play('boost');hud.toast('Turbo-Wurst! Tempo für kurze Zeit.');}else audio.play('catch');}}
  for(const c of world.checks)if(!c.used&&player.pos.distanceTo(new THREE.Vector3(c.x,c.y,c.z))<1.8){c.used=true;checkpoint.set(c.x,c.y,c.z);checkpointName=c.name;hud.toast(`Checkpoint: ${c.name}`);}
  warning=actors.update(dt,player,physics,caught);if(player.pos.y< -8){player.pos.copy(checkpoint);player.velocity.set(0,0,0);hunger=Math.max(0,hunger-8);hud.toast('Zurück am letzten Checkpoint.');}
  if(hunger<=0){finish(false);return;}if(player.pos.distanceTo(new THREE.Vector3(level.goal.x,level.goal.y,level.goal.z))<1.8)finish(true);
