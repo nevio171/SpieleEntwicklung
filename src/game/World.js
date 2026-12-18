@@ -3,6 +3,7 @@ import * as THREE from 'three';
 // AABB platform solver: the dog is a vertical capsule approximated by a radius and height.
 export class Physics {
   constructor(level) { this.level = level; }
+  setActors(actors) { this.actors = actors; }
   ground(x,z, priorY=0) {
     let top = 0;
     for (const p of this.level.platforms) {
@@ -14,15 +15,30 @@ export class Physics {
     }
     return top;
   }
-  blocked(x,y,z,r=.32,h=1) {
-    return this.level.solids.some(o => Math.abs(x-o.x)<o.sx/2+r && Math.abs(z-o.z)<o.sz/2+r && y<o.y+o.sy/2 && y+h>o.y-o.sy/2);
+  blocked(x,y,z,r=.32,h=1,ignoreActor=null) {
+    const hitsBox = (o) => Math.abs(x-o.x)<o.sx/2+r && Math.abs(z-o.z)<o.sz/2+r && y<o.y+o.sy/2 && y+h>o.y-o.sy/2;
+    if (this.level.solids.some(hitsBox)) return true;
+    // Raised platforms are solid on their sides; their tops are handled by ground().
+    if (this.level.platforms.some(p => p.kind!=='ramp' && p.top>.22 &&
+      Math.abs(x-(p.x+(p.moveOffset?.x||0)))<p.sx/2+r &&
+      Math.abs(z-(p.z+(p.moveOffset?.z||0)))<p.sz/2+r &&
+      y < p.top+(p.moveOffset?.y||0)-.12 && y+h > 0)) return true;
+    return (this.actors||[]).some(a => {
+      if (!a.active || a===ignoreActor) return false;
+      const q=a.g.position, radius=a.type==='trainer'?.43:.37, height=a.type==='trainer'?1.9:1.05;
+      return (x-q.x)**2+(z-q.z)**2 < (r+radius)**2 && y < q.y+height && y+h > q.y;
+    });
   }
   move(p,dx,dz) {
     const r=p.ducking?.25:.31;
-    let nx=p.pos.x+dx, nz=p.pos.z+dz;
-    if(this.blocked(nx,p.pos.y+.1,nz,r,p.ducking?.55:1.05)){ if(!this.blocked(p.pos.x+dx,p.pos.y+.1,p.pos.z,r,p.ducking?.55:1.05)) nz=p.pos.z; else if(!this.blocked(p.pos.x,p.pos.y+.1,p.pos.z+dz,r,p.ducking?.55:1.05)) nx=p.pos.x; else {nx=p.pos.x;nz=p.pos.z;} }
-    p.pos.x=nx;p.pos.z=nz;
-    const floor=this.ground(nx,nz,p.pos.y);
+    // Substeps prevent tunnelling through thin fences at high speed; resolve axes separately for sliding.
+    const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.11));
+    for(let i=0;i<steps;i++){
+      const sx=dx/steps,sz=dz/steps,y=p.pos.y+.08,h=p.ducking?.58:1.02;
+      if(!this.blocked(p.pos.x+sx,y,p.pos.z,r,h))p.pos.x+=sx;
+      if(!this.blocked(p.pos.x,y,p.pos.z+sz,r,h))p.pos.z+=sz;
+    }
+    const floor=this.ground(p.pos.x,p.pos.z,p.pos.y);
     if(p.pos.y<=floor+.03 && p.velocity.y<=0){p.pos.y=floor;p.velocity.y=0;p.grounded=true;p.jumps=0;} else p.grounded=false;
   }
 }
@@ -43,20 +59,20 @@ export class LevelScene {
     const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.8,.55,.3,12),mat(d.accent));bowl.position.set(d.goal.x,d.goal.y+.15,d.goal.z);bowl.castShadow=true;s.add(bowl);this.goal=bowl;
     this.decorate();
   }
-  decorate(){const d=this.data;for(let i=0;i<32;i++){const z=6-i*1.65;for(const x of [-9,9]){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.3,6),mat(0x72583d));trunk.position.set(x+(i%3)*.65,1.1,z);this.scene.add(trunk);const leaf=new THREE.Mesh(new THREE.ConeGeometry(1.25,2.5,7),mat(d.season==='Night'?0x354d43:0x52724b));leaf.position.set(trunk.position.x,2.9,z);leaf.castShadow=true;this.scene.add(leaf);}}}
+  decorate(){const d=this.data;for(let i=0;i<32;i++){const z=6-i*1.65;for(const x of [-9,9]){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.3,6),mat(0x72583d));trunk.position.set(x+(i%3)*.65,1.1,z);this.scene.add(trunk);this.solids.push({kind:'tree',x:trunk.position.x,y:1.1,z,sx:.55,sy:2.2,sz:.55});const leaf=new THREE.Mesh(new THREE.ConeGeometry(1.25,2.5,7),mat(d.season==='Night'?0x354d43:0x52724b));leaf.position.set(trunk.position.x,2.9,z);leaf.castShadow=true;this.scene.add(leaf);}}}
   update(t){for(const p of this.platforms){if(!p.move)continue;const phase=Math.sin(t*2*Math.PI/p.move.period)*p.move.distance;p.moveOffset={x:p.move.axis==='x'?phase:0,y:p.move.axis==='y'?phase:0,z:p.move.axis==='z'?phase:0};p.mesh.position.x=p.baseX+p.moveOffset.x;p.mesh.position.y=p.baseY+(p.baseY||.12)-.12+p.moveOffset.y;p.mesh.position.z=p.baseZ+p.moveOffset.z;}
     for(const w of this.items)if(w.active){w.mesh.rotation.y=t*1.5+w.index;w.mesh.position.y=w.y+Math.sin(t*2+w.index)*.12;}}
 }
 
 export class CameraRig {
- constructor(camera,canvas){this.camera=camera;this.canvas=canvas;this.yaw=0;this.pitch=.22;this.sensitivity=.85;this.first=false;this.drag=false;this.onMove=e=>{if(document.pointerLockElement===canvas||this.drag){this.yaw-=e.movementX*this.sensitivity*.002;this.pitch=THREE.MathUtils.clamp(this.pitch-e.movementY*this.sensitivity*.0015,-.35,.8);}};canvas.addEventListener('click',()=>{if(!matchMedia('(pointer:coarse)').matches)canvas.requestPointerLock?.();});document.addEventListener('mousemove',this.onMove);canvas.addEventListener('touchstart',()=>{});}
- update(target,dt,scene){const dir=new THREE.Vector3(Math.sin(this.yaw),0,Math.cos(this.yaw));const wanted=target.clone().add(this.first?new THREE.Vector3(0,.42,0):new THREE.Vector3(dir.x*5,2.35+this.pitch*1.2,dir.z*5));const ray=new THREE.Raycaster(target.clone().add(new THREE.Vector3(0,.8,0)),wanted.clone().sub(target).normalize(),0,wanted.distanceTo(target));const hits=ray.intersectObjects(scene.children,true).filter(h=>h.object.isMesh&&h.object.geometry.type!=='PlaneGeometry');let safe=wanted;if(hits.length)safe=ray.ray.at(Math.max(.45,hits[0].distance-.3),new THREE.Vector3());this.camera.position.lerp(safe,1-Math.exp(-dt*7));this.camera.lookAt(target.clone().add(new THREE.Vector3(0,this.first?.5:1.05,0)));}
+ constructor(camera,canvas){this.camera=camera;this.canvas=canvas;this.yaw=0;this.pitch=.22;this.sensitivity=.85;this.first=false;this.drag=false;this.onMove=e=>{if(document.pointerLockElement===canvas||this.drag){this.yaw-=e.movementX*this.sensitivity*.002;this.pitch=THREE.MathUtils.clamp(this.pitch+e.movementY*this.sensitivity*.0015,-.35,.8);}};canvas.addEventListener('click',()=>{if(!matchMedia('(pointer:coarse)').matches)canvas.requestPointerLock?.();});document.addEventListener('mousemove',this.onMove);canvas.addEventListener('touchstart',()=>{});}
+ update(target,dt,scene){const dir=new THREE.Vector3(Math.sin(this.yaw),0,Math.cos(this.yaw));const wanted=target.clone().add(this.first?new THREE.Vector3(0,.42,0):new THREE.Vector3(dir.x*5,2.35+this.pitch*1.2,dir.z*5));const ray=new THREE.Raycaster(target.clone().add(new THREE.Vector3(0,.8,0)),wanted.clone().sub(target).normalize(),0,wanted.distanceTo(target));const hits=ray.intersectObjects(scene.children,true).filter(h=>h.object.isMesh&&h.object.geometry.type!=='PlaneGeometry');let safe=wanted;if(!this.first&&hits.length)safe=ray.ray.at(Math.max(.45,hits[0].distance-.3),new THREE.Vector3());this.camera.position.lerp(safe,1-Math.exp(-dt*7));const look=this.first?target.clone().add(new THREE.Vector3(-Math.sin(this.yaw)*Math.cos(this.pitch),-Math.sin(this.pitch),-Math.cos(this.yaw)*Math.cos(this.pitch))):target.clone().add(new THREE.Vector3(0,1.05,0));this.camera.lookAt(look);}
 }
 
 export class DogPlayer {
- constructor(scene,level){this.pos=new THREE.Vector3(level.start.x,level.start.y,level.start.z);this.velocity=new THREE.Vector3();this.yaw=0;this.grounded=true;this.jumps=0;this.coyote=.12;this.jumpBuffer=0;this.ducking=false;this.lastGround=this.pos.clone();this.group=new THREE.Group();this.makeDog(scene);}
- makeDog(scene){const fur=new THREE.MeshStandardMaterial({color:0xc98d55,roughness:.8}),dark=new THREE.MeshStandardMaterial({color:0x49332a}),cream=new THREE.MeshStandardMaterial({color:0xe8d2ae});const part=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;this.group.add(o);return o;};this.body=part(new THREE.SphereGeometry(.43,12,9),fur,0,.58,0);this.body.scale.set(.72,.76,1.05);part(new THREE.SphereGeometry(.3,12,9),fur,0,.9,-.35);part(new THREE.SphereGeometry(.12,10,8),dark,0,.95,-.62);for(const x of [-.22,.22]){const ear=part(new THREE.ConeGeometry(.12,.38,7),dark,x,1.14,-.38);ear.rotation.z=x*.9;}this.tail=part(new THREE.ConeGeometry(.09,.48,7),fur,0,.72,.48);this.tail.rotation.x=-1;this.legs=[];for(const x of [-.24,.24])for(const z of [-.27,.3])this.legs.push(part(new THREE.CapsuleGeometry(.075,.35,3,6),fur,x,.25,z));this.group.position.copy(this.pos);scene.add(this.group);}
- update(dt,input,camYaw,physics,hunger){const forward=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw)),right=new THREE.Vector3(Math.cos(camYaw),0,-Math.sin(camYaw));const wish=new THREE.Vector3().addScaledVector(forward,input.z).addScaledVector(right,input.x);if(wish.lengthSq()>1)wish.normalize();this.ducking=input.duck;const speed=(input.sprint?7.2:4.5)*(this.ducking?.5:1)*(.58+.42*hunger/100);this.velocity.x=THREE.MathUtils.damp(this.velocity.x,wish.x*speed,8,dt);this.velocity.z=THREE.MathUtils.damp(this.velocity.z,wish.z*speed,8,dt);if(wish.lengthSq()>.02)this.yaw=Math.atan2(-wish.x,-wish.z);
-   this.jumpBuffer=Math.max(0,this.jumpBuffer-dt);if(input.jump)this.jumpBuffer=.13;if(this.grounded)this.coyote=.13;else this.coyote-=dt;if(this.jumpBuffer>0&&(this.grounded||this.coyote>0||this.jumps<2)){this.velocity.y=this.jumps?6.6:7.6;this.jumps++;this.grounded=false;this.coyote=0;this.jumpBuffer=0;}if(!input.jump&&this.velocity.y>2)this.velocity.y*=.94;this.velocity.y-=19*dt;physics.move(this,this.velocity.x*dt,this.velocity.z*dt);this.pos.y+=this.velocity.y*dt;const floor=physics.ground(this.pos.x,this.pos.z,this.pos.y);if(this.pos.y<=floor){this.pos.y=floor;this.velocity.y=0;this.grounded=true;this.jumps=0;this.lastGround.copy(this.pos);}else this.grounded=false;
+ constructor(scene,level,breed={speed:4.5,jump:7.6,endurance:1,color:0xc98d55}){this.stats=breed;this.stamina=100;this.pos=new THREE.Vector3(level.start.x,level.start.y,level.start.z);this.velocity=new THREE.Vector3();this.yaw=0;this.grounded=true;this.jumps=0;this.coyote=.12;this.jumpBuffer=0;this.ducking=false;this.lastGround=this.pos.clone();this.group=new THREE.Group();this.makeDog(scene);}
+ makeDog(scene){const fur=new THREE.MeshStandardMaterial({color:this.stats.color??0xc98d55,roughness:.8}),dark=new THREE.MeshStandardMaterial({color:0x49332a});const part=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;this.group.add(o);return o;};this.body=part(new THREE.SphereGeometry(.43,12,9),fur,0,.58,0);this.body.scale.set(.72,.76,1.05);part(new THREE.SphereGeometry(.3,12,9),fur,0,.9,-.35);part(new THREE.SphereGeometry(.12,10,8),dark,0,.95,-.62);for(const x of [-.22,.22]){const ear=part(new THREE.ConeGeometry(.12,.38,7),dark,x,1.14,-.38);ear.rotation.z=x*.9;}this.tail=part(new THREE.ConeGeometry(.09,.48,7),fur,0,.72,.48);this.tail.rotation.x=-1;this.legs=[];for(const x of [-.24,.24])for(const z of [-.27,.3])this.legs.push(part(new THREE.CapsuleGeometry(.075,.35,3,6),fur,x,.25,z));this.group.position.copy(this.pos);scene.add(this.group);}
+ update(dt,input,camYaw,physics,hunger){const forward=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw)),right=new THREE.Vector3(Math.cos(camYaw),0,-Math.sin(camYaw));const wish=new THREE.Vector3().addScaledVector(forward,input.z).addScaledVector(right,input.x);if(wish.lengthSq()>1)wish.normalize();this.ducking=input.duck;const sprint=input.sprint&&this.stamina>0&&wish.lengthSq()>.01;this.stamina=THREE.MathUtils.clamp(this.stamina+(sprint?-22/this.stats.endurance:12)*dt,0,100);const speed=(sprint?7.2:4.5)*(this.stats.speed/4.5)*(this.ducking?.5:1)*(.58+.42*hunger/100);this.velocity.x=THREE.MathUtils.damp(this.velocity.x,wish.x*speed,8,dt);this.velocity.z=THREE.MathUtils.damp(this.velocity.z,wish.z*speed,8,dt);if(wish.lengthSq()>.02)this.yaw=Math.atan2(-wish.x,-wish.z);
+   this.jumpBuffer=Math.max(0,this.jumpBuffer-dt);if(input.jump)this.jumpBuffer=.13;if(this.grounded)this.coyote=.13;else this.coyote-=dt;if(this.jumpBuffer>0&&(this.grounded||this.coyote>0||this.jumps<2)){this.velocity.y=this.jumps?this.stats.jump*.86:this.stats.jump;this.jumps++;this.grounded=false;this.coyote=0;this.jumpBuffer=0;}if(!input.jump&&this.velocity.y>2)this.velocity.y*=.94;this.velocity.y-=19*dt;physics.move(this,this.velocity.x*dt,this.velocity.z*dt);this.pos.y+=this.velocity.y*dt;const floor=physics.ground(this.pos.x,this.pos.z,this.pos.y);if(this.pos.y<=floor){this.pos.y=floor;this.velocity.y=0;this.grounded=true;this.jumps=0;this.lastGround.copy(this.pos);}else this.grounded=false;
    this.group.position.copy(this.pos);this.group.rotation.y=this.yaw;this.group.scale.y=THREE.MathUtils.damp(this.group.scale.y,this.ducking?.72:1,12,dt);const swing=Math.sin(performance.now()*.012)*(wish.lengthSq()>.01?.65:.12);this.legs.forEach((l,i)=>l.rotation.x=(i%2?1:-1)*swing);this.tail.rotation.z=Math.sin(performance.now()*.006)*.35;}
 }

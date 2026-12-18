@@ -13,3 +13,8 @@ Drei Parks bieten verschiedene Höhen, sichere und riskante Wege, bewegliche Pla
 - Steuerung/Physik: `src/game/World.js`; Gegner und Audio: `src/game/Actors.js`; HUD: `src/ui/HUD.js`; Spielzustände und Eingaben: `src/main.js`.
 
 Three.js wird über eine feste CDN-Version geladen. Für den ersten Aufruf ist Internetzugang nötig.
+
+## Auswahl im Startmenü
+Vor dem Start kannst du Schäferhund, Terrier oder Dackel wählen. Sie unterscheiden sich in Tempo, Sprungkraft und Ausdauer (Sprint-Erholung). Außerdem lassen sich Parkwächter, Jogger und Gärtner sowie Spürhund, Schäferhund und Terrier als Gegnertypen aktivieren und jeweils in ihrer Anzahl einstellen.
+
+Die Bewegung ist relativ zur Kamera: W vorwärts, S rückwärts, A links, D rechts. Die Maus dreht die Kamera; Mausbewegung nach unten neigt sie nach unten. Auf Touch-Geräten kannst du rechts im Spielfeld umsehen.

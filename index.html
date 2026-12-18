@@ -17,7 +17,7 @@
     <header class="top-hud">
       <div class="hud-card level-card"><span class="hud-kicker">PARKROUTE</span><strong id="level-name">Wiesenweg</strong><small id="level-number">LEVEL 1 / 3</small></div>
       <div class="hud-center">
-        <div class="hunger-card"><div class="hunger-heading"><span>HUNGER</span><strong id="hunger-value">100%</strong></div><div class="bar"><div id="hunger-fill"></div></div></div>
+        <div class="hunger-card"><div class="hunger-heading"><span>HUNGER</span><strong id="hunger-value">100%</strong></div><div class="bar"><div id="hunger-fill"></div></div><div class="stamina-heading"><span>AUSDAUER</span><strong id="stamina-value">100%</strong></div><div class="bar stamina-bar"><div id="stamina-fill"></div></div></div>
         <div class="hud-stats"><span>🌭 <b id="sausage-count">0 / 0</b></span><span>◷ <b id="run-time">00:00</b></span></div>
       </div>
       <div class="hud-card objective-card"><span class="hud-kicker">ZIEL</span><strong id="objective">Erreiche den Futternapf</strong><small id="checkpoint-label">Startpunkt</small></div>
@@ -35,6 +35,11 @@
         <p class="eyebrow">Die Würstchen warten nicht</p><h1 id="menu-title">Pfoten hoch.<br>Augen auf.</h1>
         <p class="menu-copy">Renne über Dächer und Zäune, weiche dem Trainer aus und finde genug Würste bis zum Ziel. Hunger macht jeden Sprung schwerer.</p>
         <div class="menu-columns"><div><label class="field-label">LEVEL WÄHLEN</label><div class="level-options" id="level-options"></div></div><div><label class="field-label" for="difficulty">SCHWIERIGKEIT</label><select id="difficulty"><option value="easy">Entspannt</option><option value="normal" selected>Normal</option><option value="hard">Pfoten-Profi</option></select></div></div>
+        <div class="selection-grid">
+          <label class="field-label" for="dog-breed">DEIN HUND</label><select id="dog-breed"><option value="shepherd">Schäferhund · ausgewogen</option><option value="terrier">Terrier · schnell</option><option value="dachshund">Dackel · sprungstark</option></select>
+          <div class="selection-group"><label class="field-label">TRAINER-TYPEN</label><div class="checks"><label><input class="trainer-type" type="checkbox" value="park" checked> Parkwächter</label><label><input class="trainer-type" type="checkbox" value="jogger"> Jogger</label><label><input class="trainer-type" type="checkbox" value="gardener"> Gärtner</label></div><label class="field-label count-label" for="trainer-count">ANZAHL</label><input id="trainer-count" type="number" min="0" max="5" value="1"></div>
+          <div class="selection-group"><label class="field-label">GEGNER-HUNDE</label><div class="checks"><label><input class="enemy-type" type="checkbox" value="hound" checked> Spürhund</label><label><input class="enemy-type" type="checkbox" value="shepherd"> Schäferhund</label><label><input class="enemy-type" type="checkbox" value="terrier"> Terrier</label></div><label class="field-label count-label" for="enemy-count">ANZAHL</label><input id="enemy-count" type="number" min="0" max="6" value="1"></div>
+        </div>
         <div class="menu-actions"><button class="primary-button" id="start-button" type="button">▶ Loslaufen</button><button class="secondary-button" id="settings-button" type="button">⚙ Einstellungen</button></div>
         <p class="menu-foot">WASD laufen · Maus umsehen · Leertaste springen · Shift sprinten · C ducken · V Ich-Perspektive</p>
       </div>
