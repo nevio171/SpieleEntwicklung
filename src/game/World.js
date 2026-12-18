@@ -50,10 +50,11 @@ function surface(kind){
   const base={grass:'#6f8754',wood:'#93623e',bark:'#60462f',stone:'#777873',brick:'#817d73',metal:'#64747a',roof:'#4b5960',fur:'#a9794a',sausage:'#a53d25'}[kind]||'#777';x.fillStyle=base;x.fillRect(0,0,256,256);
   let seed=kind.length*137+59;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   if(kind==='wood'||kind==='bark'||kind==='fur'||kind==='sausage'){
-    for(let i=0;i<110;i++){const y=rnd()*256;x.strokeStyle=i%3?'#3e2a1e22':'#f1d0a033';x.lineWidth=1+rnd()*3;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(70,y-8,160,y+9,256,y-2);x.stroke();}
-    if(kind==='wood'||kind==='bark')for(let i=0;i<5;i++){const xx=rnd()*256,yy=rnd()*256;x.strokeStyle='#4b302644';x.beginPath();x.ellipse(xx,yy,7+rnd()*12,3+rnd()*5,0,0,Math.PI*2);x.stroke();}
-    if(kind==='fur')for(let i=0;i<1100;i++){x.fillStyle=rnd()>.5?'#38271928':'#f4d8ad35';x.fillRect(rnd()*256,rnd()*256,1+rnd()*2,1+rnd()*4);}
-    if(kind==='sausage')for(let i=0;i<14;i++){x.strokeStyle='#f2a04b66';x.lineWidth=2;x.beginPath();x.moveTo(rnd()*256,0);x.lineTo(rnd()*256,256);x.stroke();}
+    if(kind==='wood')for(let i=0;i<90;i++){const y=rnd()*256;x.strokeStyle=i%3?'#3e2a1e28':'#f1d0a044';x.lineWidth=.8+rnd()*2;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(70,y-8,160,y+9,256,y-2);x.stroke();}
+    if(kind==='bark')for(let i=0;i<72;i++){const xx=rnd()*256;x.strokeStyle=i%2?'#30231755':'#c6a57935';x.lineWidth=1+rnd()*3;x.beginPath();x.moveTo(xx,0);x.bezierCurveTo(xx-7,75,xx+9,174,xx-2,256);x.stroke();}
+    if(kind==='wood')for(let i=0;i<5;i++){const xx=rnd()*256,yy=rnd()*256;x.strokeStyle='#4b302644';x.beginPath();x.ellipse(xx,yy,7+rnd()*12,3+rnd()*5,0,0,Math.PI*2);x.stroke();}
+    if(kind==='fur')for(let i=0;i<4200;i++){const xx=rnd()*256,yy=rnd()*256,angle=rnd()*Math.PI;x.strokeStyle=rnd()>.54?'#38271930':'#f4d8ad35';x.lineWidth=.5+rnd()*1.1;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx+Math.cos(angle)*(2+rnd()*4),yy+Math.sin(angle)*(2+rnd()*4));x.stroke();}
+    if(kind==='sausage'){for(let i=0;i<500;i++){x.fillStyle=rnd()>.5?'#53201925':'#ffd18a35';x.fillRect(rnd()*256,rnd()*256,1+rnd()*2,1+rnd()*2);}for(let i=0;i<9;i++){x.strokeStyle='#f2a04b55';x.lineWidth=1.5;x.beginPath();x.moveTo(rnd()*256,0);x.lineTo(rnd()*256,256);x.stroke();}}
   }else if(kind==='brick'){
     x.fillStyle='#b8aa96';for(let y=0;y<256;y+=32)x.fillRect(0,y,256,4);
     for(let y=0;y<256;y+=32)for(let z=(y/32%2)*-32;z<256;z+=64)x.fillRect(z,y,4,32);
@@ -141,9 +142,9 @@ export class LevelScene {
     const bark= new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.3,2.25,10),mat(0xffffff,.98,'bark'),trees.length),barkMat=new THREE.Matrix4();
     trees.forEach((v,i)=>{barkMat.compose(v,new THREE.Quaternion(),new THREE.Vector3(1,1,1));bark.setMatrixAt(i,barkMat);});bark.castShadow=true;bark.receiveShadow=true;this.scene.add(bark);
     const leaf=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,2),mat(0xffffff,.96,'grass'),canopies.length),dummy=new THREE.Object3D();
-    canopies.forEach((c,i)=>{dummy.position.copy(c.position);dummy.scale.copy(c.scale);dummy.rotation.set(.08*i,.37*i,.04*i);dummy.updateMatrix();leaf.setMatrixAt(i,dummy.matrix);leaf.setColorAt(i,new THREE.Color(c.color));});leaf.castShadow=true;leaf.receiveShadow=true;this.scene.add(leaf);
-    const bush=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x52744d,.98,'grass'),bushes.length*3);
-    bushes.forEach((v,i)=>{for(let k=0;k<3;k++){dummy.position.set(v.x+(k-1)*.34,v.y+(k%2)*.16,v.z+(k===1?.18:0));dummy.scale.set(.48,.43,.42);dummy.rotation.y=i*k;dummy.updateMatrix();const n=i*3+k;bush.setMatrixAt(n,dummy.matrix);bush.setColorAt(n,new THREE.Color(i%2?0x608352:0x4b6c43));}});bush.castShadow=true;this.scene.add(bush);
+    canopies.forEach((c,i)=>{dummy.position.copy(c.position);dummy.scale.copy(c.scale);dummy.rotation.set(.08*i,.37*i,.04*i);dummy.updateMatrix();leaf.setMatrixAt(i,dummy.matrix);leaf.setColorAt(i,new THREE.Color(d.season==='Night'?0x82947c:(i%3===0?0xc1d2a3:0xaec596)));});leaf.castShadow=true;leaf.receiveShadow=true;this.scene.add(leaf);
+    const bush=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0xffffff,.98,'grass'),bushes.length*3);
+    bushes.forEach((v,i)=>{for(let k=0;k<3;k++){dummy.position.set(v.x+(k-1)*.34,v.y+(k%2)*.16,v.z+(k===1?.18:0));dummy.scale.set(.48,.43,.42);dummy.rotation.y=i*k;dummy.updateMatrix();const n=i*3+k;bush.setMatrixAt(n,dummy.matrix);bush.setColorAt(n,new THREE.Color(i%2?0xaac18e:0x90ad78));}});bush.castShadow=true;this.scene.add(bush);
     const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(.055,.28,5),mat(0x749255,.95),180),gobj=new THREE.Object3D();let j=0;
     for(let row=0;row<90;row++){const z=4-(row*1.37)%48,x=((row*37)%120)/10-6;gobj.position.set(x,.12,z);gobj.rotation.z=((row*17)%10)/30;gobj.scale.set(1,.7+(row%5)*.11,1);gobj.updateMatrix();grass.setMatrixAt(j++,gobj.matrix);}grass.count=j;this.scene.add(grass);
   }
