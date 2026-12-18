@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import {levels} from './data/levels.js';
-import {Physics,LevelScene,CameraRig,DogPlayer} from './game/World.js';
-import {Actors,AudioSystem} from './game/Actors.js';
-import {HUD,fmt} from './ui/HUD.js';
+import {levels} from './data/levels.js?v=00870bb';
+import {Physics,LevelScene,CameraRig,DogPlayer} from './game/World.js?v=00870bb';
+import {Actors,AudioSystem} from './game/Actors.js?v=00870bb';
+import {HUD,fmt} from './ui/HUD.js?v=00870bb';
 
 const canvas=document.getElementById('game-canvas'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,120),clock=new THREE.Clock(),hud=new HUD(),audio=new AudioSystem();
@@ -22,7 +22,7 @@ function run(dt){time+=dt;elapsed+=dt;world.update(time);const input=getInput(),
  for(const c of world.checks)if(!c.used&&player.pos.distanceTo(new THREE.Vector3(c.x,c.y,c.z))<1.8){c.used=true;checkpoint.set(c.x,c.y,c.z);checkpointName=c.name;hud.toast(`Checkpoint: ${c.name}`);}
  warning=actors.update(dt,player,physics,caught);if(player.pos.y< -8){player.pos.copy(checkpoint);player.velocity.set(0,0,0);hunger=Math.max(0,hunger-8);hud.toast('Zurück am letzten Checkpoint.');}
  if(hunger<=0){finish(false);return;}if(player.pos.distanceTo(new THREE.Vector3(level.goal.x,level.goal.y,level.goal.z))<1.8)finish(true);
- const target=player.pos.clone();target.y+=.8;cam.update(target,dt,scene);hud.update({level,hunger,stamina:player.stamina,sausages:sausageCount,total:level.sausages.length,time,checkpoint:checkpointName,warning,player:player.pos,goal:level.goal,low:input.sprint});
+ const target=player.pos.clone();target.y+=.8;cam.update(target,dt,scene);player.group.visible=!cam.first;hud.update({level,hunger,stamina:player.stamina,sausages:sausageCount,total:level.sausages.length,time,checkpoint:checkpointName,warning,player:player.pos,goal:level.goal,low:input.sprint});
 }
 function getInput(){let x=(keys.KeyD?1:0)-(keys.KeyA?1:0),z=(keys.KeyW?1:0)-(keys.KeyS?1:0),sprint=!!(keys.ShiftLeft||keys.ShiftRight),duck=!!(keys.ControlLeft||keys.KeyC);if(touch.x||touch.y){x=touch.x;z=-touch.y;}let jump=jumpPressed;jumpPressed=false;const gp=navigator.getGamepads?.()[0];if(gp){x=gp.axes[0]||x;z=gp.axes[1]?-gp.axes[1]:z;sprint=sprint||!!gp.buttons[0]?.pressed;jump=jump||!!gp.buttons[1]?.pressed;duck=duck||!!gp.buttons[2]?.pressed;}return{x,z,sprint,duck,jump};}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);if(state==='playing')run(dt);renderer.render(scene,camera);frames++;if(now-lastFrame>2500){const fps=frames*1000/(now-lastFrame);frames=0;lastFrame=now;if(quality==='auto'){renderer.shadowMap.enabled=fps>42;renderer.setPixelRatio(Math.min(devicePixelRatio,fps<38?.9:1.5));}}}requestAnimationFrame(frame);
