@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#17251d">
   <meta name="description" content="Ein prozeduraler 3D-Hundeparkour: spring über Dächer, weiche Trainern aus und fang Würste, bevor dein Hund verhungert.">
   <title>Hundeglück — Parkour</title>
-  <link rel="stylesheet" href="./style.css?v=parkour-3">
+  <link rel="stylesheet" href="./style.css?v=rebuild-1">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 </head>
 <body>
@@ -48,6 +48,6 @@
     <section class="screen" id="result-screen" aria-labelledby="result-title"><div class="menu-card"><p class="eyebrow" id="result-kicker">Level geschafft</p><h2 id="result-title">Am Ziel!</h2><p class="menu-copy" id="result-copy"></p><div class="result-stats"><div><b id="result-time">00:00</b><span>ZEIT</span></div><div><b id="result-sausages">0</b><span>WÜRSTE</span></div><div><b id="result-score">0</b><span>PUNKTE</span></div></div><div class="menu-actions"><button class="primary-button" id="next-button" type="button">Nächstes Level →</button><button class="secondary-button" id="replay-button" type="button">↻ Noch einmal</button><button class="text-button" id="result-menu-button" type="button">Zur Levelauswahl</button></div></div></section>
     <section class="screen" id="settings-screen" aria-labelledby="settings-title"><div class="menu-card settings-card"><button class="close-button" id="close-settings" type="button" aria-label="Schließen">×</button><p class="eyebrow">Dein Spiel, deine Regeln</p><h2 id="settings-title">Einstellungen</h2><label class="setting-row"><span>Maus-Empfindlichkeit</span><input id="sensitivity" type="range" min="0.25" max="2" step="0.05" value="0.85"></label><label class="setting-row"><span>Grafikqualität</span><select id="quality"><option value="auto">Automatisch</option><option value="high">Hoch</option><option value="medium">Mittel</option><option value="low">Niedrig</option></select></label><label class="setting-row"><span>Hungergeschwindigkeit</span><select id="hunger-rate"><option value="0.7">Langsam</option><option value="1" selected>Normal</option><option value="1.35">Schnell</option></select></label><label class="toggle-row"><span>Soundeffekte</span><input id="sound-toggle" type="checkbox" checked></label><label class="toggle-row"><span>Musik</span><input id="music-toggle" type="checkbox"></label><p class="menu-foot">Gamepad: linker Stick laufen, A springen, B ducken, rechter Stick umsehen.</p></div></section>
   </main>
-  <script type="module" src="./src/main.js?v=parkour-3"></script>
+  <script type="module" src="./src/main.js?v=rebuild-1"></script>
 </body>
 </html>

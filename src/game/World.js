@@ -1,45 +1,68 @@
 import * as THREE from 'three';
 
-// AABB platform solver: the dog is a vertical capsule approximated by a radius and height.
+// Capsule controller. Every rendered platform and solid uses this same level data,
+// so the collision world cannot drift away from the visible course.
 export class Physics {
-  constructor(level) { this.level = level; }
+  constructor(level) { this.level = level; this.actors = []; this.skin = .035; }
   setActors(actors) { this.actors = actors; }
   ground(x,z, priorY=0) {
     let top = 0;
     for (const p of this.level.platforms) {
       const cx = p.x + (p.moveOffset?.x || 0), cz = p.z + (p.moveOffset?.z || 0);
-      if (Math.abs(x-cx) < p.sx/2+.24 && Math.abs(z-cz) < p.sz/2+.24 && p.top <= priorY+.75) top=Math.max(top,p.top+(p.moveOffset?.y||0));
+      if (Math.abs(x-cx) < p.sx/2+.2 && Math.abs(z-cz) < p.sz/2+.2 && p.top <= priorY+.26) top=Math.max(top,p.top+(p.moveOffset?.y||0));
     }
     for (const p of this.level.platforms) if (p.kind==='ramp' && Math.abs(x-p.x)<p.width/2 && Math.abs(z-p.z)<p.depth/2) {
       const t=THREE.MathUtils.clamp((z-(p.z-p.depth/2))/p.depth,0,1); top=Math.max(top,p.low+(p.high-p.low)*t);
     }
     return top;
   }
-  blocked(x,y,z,r=.32,h=1,ignoreActor=null) {
-    const hitsBox = (o) => Math.abs(x-o.x)<o.sx/2+r && Math.abs(z-o.z)<o.sz/2+r && y<o.y+o.sy/2 && y+h>o.y-o.sy/2;
-    if (this.level.solids.some(hitsBox)) return true;
-    // Raised platforms are solid on their sides; their tops are handled by ground().
+  blocked(x,y,z,r=.34,h=1.02,ignoreActor=null) {
+    // Measure the capsule segment against the nearest point of each 3D box.
+    // This rounds box corners without leaving gaps at their faces.
+    const capsuleBox = (cx,cy,cz,cr,ch,o,oy=o.y,sy=o.sy) => {
+      const minX=o.x-o.sx/2, maxX=o.x+o.sx/2, minZ=o.z-o.sz/2, maxZ=o.z+o.sz/2;
+      const minY=oy-sy/2, maxY=oy+sy/2;
+      const qx=THREE.MathUtils.clamp(cx,minX,maxX), qz=THREE.MathUtils.clamp(cz,minZ,maxZ);
+      const segLo=cy+cr, segHi=cy+Math.max(cr,ch-cr);
+      const dy=Math.max(minY-segHi,0,segLo-maxY);
+      const dx=cx-qx, dz=cz-qz;
+      return dx*dx+dy*dy+dz*dz < (cr-this.skin)*(cr-this.skin);
+    };
+    if (this.level.solids.some(o=>capsuleBox(x,y,z,r,h,o))) return true;
+    // Platform sides and undersides are solid; landing on the top is handled by ground().
     if (this.level.platforms.some(p => p.kind!=='ramp' && p.top>.22 &&
-      Math.abs(x-(p.x+(p.moveOffset?.x||0)))<p.sx/2+r &&
-      Math.abs(z-(p.z+(p.moveOffset?.z||0)))<p.sz/2+r &&
-      y < p.top+(p.moveOffset?.y||0)-.12 && y+h > 0)) return true;
+      capsuleBox(x,y,z,r,h,{x:p.x+(p.moveOffset?.x||0),y:p.top/2+(p.moveOffset?.y||0),z:p.z+(p.moveOffset?.z||0),sx:p.sx,sy:p.top,sz:p.sz}))) return true;
     return (this.actors||[]).some(a => {
       if (!a.active || a===ignoreActor) return false;
-      const q=a.g.position, radius=a.type==='trainer'?.43:.37, height=a.type==='trainer'?1.9:1.05;
-      return (x-q.x)**2+(z-q.z)**2 < (r+radius)**2 && y < q.y+height && y+h > q.y;
+      const q=a.g.position, radius=a.type==='trainer'?.48:.4, height=a.type==='trainer'?1.9:1.12;
+      const low=y+r, high=y+h-r, verticalGap=Math.max(q.y-high,low-(q.y+height),0);
+      return (x-q.x)**2+(z-q.z)**2+verticalGap*verticalGap < (r+radius)*(r+radius);
     });
   }
   move(p,dx,dz) {
-    const r=p.ducking?.25:.31;
-    // Substeps prevent tunnelling through thin fences at high speed; resolve axes separately for sliding.
-    const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.11));
+    const r=p.ducking?.25:.34;
+    // Short swept steps stop fast sprints from tunnelling through thin walls/fences.
+    const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.055));
     for(let i=0;i<steps;i++){
-      const sx=dx/steps,sz=dz/steps,y=p.pos.y+.08,h=p.ducking?.58:1.02;
+      const sx=dx/steps,sz=dz/steps,y=p.pos.y,h=p.ducking?.64:1.08;
       if(!this.blocked(p.pos.x+sx,y,p.pos.z,r,h))p.pos.x+=sx;
       if(!this.blocked(p.pos.x,y,p.pos.z+sz,r,h))p.pos.z+=sz;
     }
     const floor=this.ground(p.pos.x,p.pos.z,p.pos.y);
     if(p.pos.y<=floor+.03 && p.velocity.y<=0){p.pos.y=floor;p.velocity.y=0;p.grounded=true;p.jumps=0;} else p.grounded=false;
+  }
+  moveVertical(p,dy) {
+    const r=p.ducking?.25:.34,h=p.ducking?.64:1.08;
+    const steps=Math.max(1,Math.ceil(Math.abs(dy)/.04)),step=dy/steps;
+    for(let i=0;i<steps;i++){
+      if(step<0){const floor=this.ground(p.pos.x,p.pos.z,p.pos.y+.27);if(p.pos.y+step<=floor){p.pos.y=floor;p.velocity.y=0;p.grounded=true;p.jumps=0;return;}}
+      const next=p.pos.y+step;
+      if(this.blocked(p.pos.x,next,p.pos.z,r,h)){p.velocity.y=0;if(step<0){const floor=this.ground(p.pos.x,p.pos.z,p.pos.y+.27);if(p.pos.y<=floor+.08){p.pos.y=floor;p.grounded=true;p.jumps=0;}}return;}
+      p.pos.y=next;
+    }
+    p.grounded=false;
+    const floor=this.ground(p.pos.x,p.pos.z,p.pos.y+.27);
+    if(p.pos.y<=floor+.005&&p.velocity.y<=0){p.pos.y=floor;p.velocity.y=0;p.grounded=true;p.jumps=0;}
   }
 }
 
@@ -181,6 +204,6 @@ export class DogPlayer {
    this.group.position.copy(this.pos);if(this.stats.form==='dachshund')this.group.scale.set(1,.84,1.22);else if(this.stats.form==='terrier')this.group.scale.set(.94,.94,.95);scene.add(this.group);
  }
  update(dt,input,camYaw,physics,hunger,speedBoost=0){const forward=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw)),right=new THREE.Vector3(Math.cos(camYaw),0,-Math.sin(camYaw));const wish=new THREE.Vector3().addScaledVector(forward,input.z).addScaledVector(right,input.x);if(wish.lengthSq()>1)wish.normalize();this.ducking=input.duck;const sprint=input.sprint&&this.stamina>0&&wish.lengthSq()>.01;this.stamina=THREE.MathUtils.clamp(this.stamina+(sprint?-22/this.stats.endurance:12)*dt,0,100);const speed=(sprint?7.2:4.5)*(this.stats.speed/4.5)*(this.ducking?.5:1)*(.58+.42*hunger/100)*(speedBoost>0?1.32:1);this.velocity.x=THREE.MathUtils.damp(this.velocity.x,wish.x*speed,8,dt);this.velocity.z=THREE.MathUtils.damp(this.velocity.z,wish.z*speed,8,dt);if(wish.lengthSq()>.02)this.yaw=Math.atan2(-wish.x,-wish.z);
-   this.jumpBuffer=Math.max(0,this.jumpBuffer-dt);if(input.jump)this.jumpBuffer=.13;if(this.grounded)this.coyote=.13;else this.coyote-=dt;if(this.jumpBuffer>0&&(this.grounded||this.coyote>0||this.jumps<2)){this.velocity.y=this.jumps?this.stats.jump*.86:this.stats.jump;this.jumps++;this.grounded=false;this.coyote=0;this.jumpBuffer=0;}if(!input.jump&&this.velocity.y>2)this.velocity.y*=.94;this.velocity.y-=19*dt;physics.move(this,this.velocity.x*dt,this.velocity.z*dt);this.pos.y+=this.velocity.y*dt;const floor=physics.ground(this.pos.x,this.pos.z,this.pos.y);if(this.pos.y<=floor){this.pos.y=floor;this.velocity.y=0;this.grounded=true;this.jumps=0;this.lastGround.copy(this.pos);}else this.grounded=false;
+   this.jumpBuffer=Math.max(0,this.jumpBuffer-dt);if(input.jump)this.jumpBuffer=.13;if(this.grounded)this.coyote=.13;else this.coyote-=dt;if(this.jumpBuffer>0&&(this.grounded||this.coyote>0||this.jumps<2)){this.velocity.y=this.jumps?this.stats.jump*.86:this.stats.jump;this.jumps++;this.grounded=false;this.coyote=0;this.jumpBuffer=0;}if(!input.jump&&this.velocity.y>2)this.velocity.y*=.94;this.velocity.y-=19*dt;physics.move(this,this.velocity.x*dt,this.velocity.z*dt);physics.moveVertical(this,this.velocity.y*dt);if(this.grounded)this.lastGround.copy(this.pos);
    this.group.position.copy(this.pos);this.group.rotation.y=this.yaw;const baseScale=this.stats.form==='dachshund'?.84:this.stats.form==='terrier'?.94:1;this.group.scale.y=THREE.MathUtils.damp(this.group.scale.y,this.ducking?.68:baseScale,12,dt);const moving=wish.lengthSq()>.01,swing=moving?Math.sin(performance.now()*(input.sprint?.018:.013))*.62:Math.sin(performance.now()*.003)*.08;this.legs.forEach((l,i)=>{l.rotation.x=(i%2?1:-1)*swing;l.rotation.z=this.ducking?-.45:0;});this.tailRoot.rotation.x=Math.sin(performance.now()*.009)*.22;this.tailRoot.rotation.y=Math.sin(performance.now()*.012)*.33;}
 }

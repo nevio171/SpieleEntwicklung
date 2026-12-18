@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import {levels} from './data/levels.js?v=parkour-3';
-import {Physics,LevelScene,CameraRig,DogPlayer} from './game/World.js?v=parkour-3';
-import {Actors,AudioSystem} from './game/Actors.js?v=parkour-3';
-import {HUD,fmt} from './ui/HUD.js?v=parkour-3';
+import {levels} from './data/levels.js?v=rebuild-1';
+import {Physics,LevelScene,CameraRig,DogPlayer} from './game/World.js?v=rebuild-1';
+import {Actors,AudioSystem} from './game/Actors.js?v=rebuild-1';
+import {HUD,fmt} from './ui/HUD.js?v=rebuild-1';
 
 const canvas=document.getElementById('game-canvas'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,120),clock=new THREE.Clock(),hud=new HUD(),audio=new AudioSystem();
