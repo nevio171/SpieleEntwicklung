@@ -31,7 +31,7 @@ function surface(kind,heightMap=false){
   }
   const t=new THREE.CanvasTexture(c);if(!heightMap)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;textureCache.set(key,t);return t;
 }
-function mat(color,roughness=.82,texture=null){return new THREE.MeshStandardMaterial({color,roughness,map:texture?surface(texture):null,bumpMap:texture?surface(texture,true):null,bumpScale:texture==='fur'?.018:texture==='grass'?.025:.035});}
+function mat(color,roughness=.82,texture=null){const map=texture?surface(texture).clone():null,bumpMap=texture?surface(texture,true).clone():null;if(map)map.repeat.set(1,1);if(bumpMap)bumpMap.repeat.set(1,1);return new THREE.MeshStandardMaterial({color,roughness,map,bumpMap,bumpScale:texture==='fur'?.018:texture==='grass'?.025:.035});}
 function addPart(group,geometry,material,x=0,y=0,z=0){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;}
 function detailBoards(group,sx,sy,sz,material,crate=false){
   const boardH=.2, gap=.035, faceZ=sz/2+.018, faceX=sx/2+.018;
@@ -75,7 +75,7 @@ function buildPlatform(p,color){
     if(kind==='roof')for(let z=-p.sz/2+.24;z<p.sz/2;z+=.42)addPart(g,new THREE.BoxGeometry(p.sx+.04,.045,.36),mat(0x4d5a5d,.94,'roof'),0,top+.025,z);
     if(kind==='moving'){addPart(g,new THREE.BoxGeometry(.11,.12,p.sz),mat(0x4b3325,.88,'wood'),-p.sx*.32,top+.07,0);addPart(g,new THREE.BoxGeometry(.11,.12,p.sz),mat(0x4b3325,.88,'wood'),p.sx*.32,top+.07,0);}
   }
-  g.position.set(p.x,0,p.z);return g;
+  g.position.set(p.x,0,p.z);if(!['pipe','beam','ramp'].includes(kind))g.traverse(o=>{if(o.isMesh&&o.material?.map){const ru=Math.max(1,p.sx/1.5),rv=Math.max(1,p.sz/1.5);o.material.map.repeat.set(ru,rv);if(o.material.bumpMap)o.material.bumpMap.repeat.set(ru,rv);}});return g;
 }
 function buildSolid(o,color){
   const g=new THREE.Group(),surfaceKind={fence:'wood',crate:'wood',container:'metal',pipe:'metal',wall:'brick',hurdle:'wood',tree:'bark'}[o.kind]||'stone';
@@ -106,7 +106,7 @@ function buildSolid(o,color){
   }else{
     const tex=o.kind==='wall'?'brick':surfaceKind;addPart(g,new THREE.BoxGeometry(o.sx,o.sy,o.sz),mat(color,.88,tex));
   }
-  g.position.set(o.x,o.y,o.z);return g;
+  g.position.set(o.x,o.y,o.z);g.traverse(meshObj=>{if(meshObj.isMesh&&meshObj.material?.map){const ru=Math.max(1,o.sx/1.5),rv=Math.max(1,o.sz/1.5);meshObj.material.map.repeat.set(ru,rv);if(meshObj.material.bumpMap)meshObj.material.bumpMap.repeat.set(ru,rv);}});return g;
 }
 export class LevelScene {
   constructor(scene,data){this.scene=scene;this.data=data;this.platforms=[];this.items=[];this.solids=[];this.windObjects=[];this.build();}
@@ -143,7 +143,8 @@ export class LevelScene {
     const grass=new THREE.InstancedMesh(blade,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,side:THREE.DoubleSide}),90),grassMotion=[];
     for(let row=0;row<90;row++){const z=4-(row*1.37)%48,x=((row*37)%120)/10-6,entry={position:new THREE.Vector3(x,.08,z),scale:new THREE.Vector3(.75+(row%3)*.14,.72+(row%5)*.12,.8),rotation:new THREE.Euler(0,((row*17)%10)/10,0),phase:row*2.39};grassMotion.push(entry);dummy.position.copy(entry.position);dummy.rotation.copy(entry.rotation);dummy.scale.copy(entry.scale);dummy.updateMatrix();grass.setMatrixAt(row,dummy.matrix);grass.setColorAt(row,new THREE.Color(row%4===0?0x9dab5c:row%3===0?0x7f9951:0x607d45));}this.scene.add(grass);this.windObjects.push({mesh:grass,instances:grassMotion,kind:'grass'});
     const pole=addPart(this.scene,new THREE.CylinderGeometry(.045,.065,2.4,10),mat(0x584735,.92,'bark'),-5.3,1.2,2.3);pole.castShadow=true;
-    const flagGeo=new THREE.PlaneGeometry(1.1,.68,12,8),flagBase=flagGeo.attributes.position.array.slice(),flag=new THREE.Mesh(flagGeo,new THREE.MeshStandardMaterial({color:d.accent,roughness:.7,side:THREE.DoubleSide,metalness:.02}));flag.position.set(-4.75,2.05,2.3);flag.castShadow=true;this.scene.add(flag);this.flag={mesh:flag,base:flagBase};
+    const sign=document.createElement('canvas');sign.width=256;sign.height=160;const pen=sign.getContext('2d');pen.fillStyle='#263f35';pen.fillRect(0,0,256,160);pen.fillStyle='#d5bd79';pen.fillRect(0,0,256,12);pen.fillRect(0,148,256,12);pen.fillStyle='#f0e7ca';pen.font='bold 22px system-ui';pen.textAlign='center';pen.fillText('HUNDEPARK',128,133);pen.fillStyle='#e6d9b8';[[128,65,21],[98,90,12],[118,98,12],[138,98,12],[158,90,12]].forEach(([x,y,r])=>{pen.beginPath();pen.arc(x,y,r,0,Math.PI*2);pen.fill();});const signTexture=new THREE.CanvasTexture(sign);signTexture.colorSpace=THREE.SRGBColorSpace;
+    const flagGeo=new THREE.PlaneGeometry(1.1,.68,12,8),flagBase=flagGeo.attributes.position.array.slice(),flag=new THREE.Mesh(flagGeo,new THREE.MeshStandardMaterial({color:0xffffff,map:signTexture,roughness:.9,side:THREE.DoubleSide,metalness:0}));flag.position.set(-4.75,2.05,2.3);flag.castShadow=true;this.scene.add(flag);this.flag={mesh:flag,base:flagBase};
   }
   update(t){for(const p of this.platforms){if(!p.move)continue;const phase=Math.sin(t*2*Math.PI/p.move.period)*p.move.distance;p.moveOffset={x:p.move.axis==='x'?phase:0,y:p.move.axis==='y'?phase:0,z:p.move.axis==='z'?phase:0};p.mesh.position.x=p.baseX+p.moveOffset.x;p.mesh.position.y=p.moveOffset.y;p.mesh.position.z=p.baseZ+p.moveOffset.z;}
     const dummy=new THREE.Object3D();for(const wind of this.windObjects){wind.instances.forEach((o,i)=>{dummy.position.copy(o.position);dummy.scale.copy(o.scale);dummy.rotation.copy(o.rotation);const sway=Math.sin(t*1.45+o.phase)* (wind.kind==='canopy'?.055:wind.kind==='bush'?.035:.22);dummy.rotation.z+=sway;dummy.rotation.x+=sway*.35;dummy.updateMatrix();wind.mesh.setMatrixAt(i,dummy.matrix);});wind.mesh.instanceMatrix.needsUpdate=true;}
