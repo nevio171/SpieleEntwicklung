@@ -2,134 +2,47 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f3eb">
-  <meta name="description" content="Eine kleine Galerie mit zufälligen Hundebildern.">
-  <title>Hundeglück — eine kleine Hundegalerie</title>
-  <style>
-    :root {
-      color-scheme: light;
-      --ink: #202a25;
-      --muted: #68746d;
-      --paper: #f6f3eb;
-      --card: #fffdf8;
-      --green: #355b46;
-      --lime: #d6e5ad;
-      --line: #dedfd4;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      color: var(--ink);
-      background: var(--paper);
-      font-family: "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
-    }
-    .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
-    header { padding: 27px 0; border-bottom: 1px solid var(--line); }
-    .brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 750; letter-spacing: .02em; }
-    .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 12px; background: var(--green); color: white; font-size: 19px; }
-    .hero { display: grid; grid-template-columns: 1.3fr .7fr; align-items: end; gap: 30px; padding: 74px 0 42px; }
-    .eyebrow { margin: 0 0 14px; color: var(--green); font-size: 12px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
-    h1 { max-width: 700px; margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(42px, 7vw, 76px); font-weight: 500; letter-spacing: -.055em; line-height: .98; }
-    .hero-copy { max-width: 330px; margin: 0 0 5px; color: var(--muted); font-size: 16px; line-height: 1.65; }
-    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 19px; }
-    .toolbar h2 { margin: 0; font-size: 17px; font-weight: 700; }
-    .refresh { display: inline-flex; align-items: center; gap: 9px; border: 0; border-radius: 999px; padding: 12px 18px; background: var(--green); color: white; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .2s, transform .2s; }
-    .refresh:hover { background: #294936; transform: translateY(-1px); }
-    .refresh:focus-visible { outline: 3px solid #8dac72; outline-offset: 3px; }
-    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding-bottom: 78px; }
-    .dog-card { overflow: hidden; border: 1px solid var(--line); border-radius: 17px; background: var(--card); box-shadow: 0 5px 18px #26362a0a; }
-    .photo { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #e7e6dc; }
-    .caption { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 14px; }
-    .breed { overflow: hidden; color: var(--ink); font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-    .number { flex: 0 0 auto; color: var(--muted); font-size: 12px; }
-    .status { min-height: 24px; margin: 0 0 14px; color: var(--muted); font-size: 13px; }
-    .status.error { color: #9c3e32; }
-    footer { border-top: 1px solid var(--line); padding: 22px 0 30px; color: var(--muted); font-size: 12px; line-height: 1.6; }
-    footer a { color: var(--green); }
-    @media (max-width: 800px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hero { grid-template-columns: 1fr; gap: 22px; padding-top: 58px; } }
-    @media (max-width: 560px) { .wrap { width: min(100% - 28px, 1120px); } header { padding: 19px 0; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; padding-bottom: 52px; } .caption { padding: 11px; } .toolbar { align-items: flex-start; } .refresh { padding: 11px 14px; } }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17251d">
+  <meta name="description" content="Ein prozeduraler 3D-Hundeparkour: spring über Dächer, weiche Trainern aus und fang Würste, bevor dein Hund verhungert.">
+  <title>Hundeglück — Parkour</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 </head>
 <body>
-  <header>
-    <div class="wrap brand"><span class="brand-mark" aria-hidden="true">🐾</span> HUNDEGLÜCK <span style="color:var(--muted);font-weight:500">/ kleine Bildergalerie</span></div>
-  </header>
-  <main class="wrap">
-    <section class="hero" aria-labelledby="title">
-      <div>
-        <p class="eyebrow">Ein bisschen gute Laune</p>
-        <h1 id="title">Nasen, Pfoten<br>und Lieblingsblicke.</h1>
+  <main id="game-shell">
+    <canvas id="game-canvas" aria-label="3D-Parkour-Spiel"></canvas>
+    <div id="vignette" aria-hidden="true"></div>
+    <div id="sprint-lines" aria-hidden="true"></div>
+    <header class="top-hud">
+      <div class="hud-card level-card"><span class="hud-kicker">PARKROUTE</span><strong id="level-name">Wiesenweg</strong><small id="level-number">LEVEL 1 / 3</small></div>
+      <div class="hud-center">
+        <div class="hunger-card"><div class="hunger-heading"><span>HUNGER</span><strong id="hunger-value">100%</strong></div><div class="bar"><div id="hunger-fill"></div></div></div>
+        <div class="hud-stats"><span>🌭 <b id="sausage-count">0 / 0</b></span><span>◷ <b id="run-time">00:00</b></span></div>
       </div>
-      <p class="hero-copy">Eine kleine Sammlung von Hundefotos aus aller Welt. Klick auf den Button und entdecke eine neue Runde flauschiger Gesichter.</p>
-    </section>
-    <section aria-labelledby="gallery-title">
-      <div class="toolbar">
-        <h2 id="gallery-title">Die heutige Hundetruppe</h2>
-        <button class="refresh" id="refresh" type="button"><span aria-hidden="true">↻</span> Neue Hunde laden</button>
+      <div class="hud-card objective-card"><span class="hud-kicker">ZIEL</span><strong id="objective">Erreiche den Futternapf</strong><small id="checkpoint-label">Startpunkt</small></div>
+    </header>
+    <div id="direction-arrow" aria-hidden="true">↑</div>
+    <canvas id="minimap" width="132" height="132" aria-label="Minikarte"></canvas>
+    <div id="warning" aria-live="assertive"></div>
+    <div id="toast" aria-live="polite"></div>
+    <div class="bottom-hud"><span id="controls-hint">WASD laufen · Maus umsehen · Leertaste springen · Shift sprinten · C ducken · V Ansicht</span><button class="hud-button" id="pause-button" type="button" aria-label="Spiel pausieren">Ⅱ</button><button class="hud-button" id="view-button" type="button" aria-label="Kamera wechseln">◉</button></div>
+    <div id="crosshair" aria-hidden="true">＋</div>
+    <div id="touch-controls" aria-label="Touchsteuerung"><div id="touch-pad"><div id="touch-stick"></div></div><div class="touch-actions"><button id="touch-jump" type="button">SPRINGEN</button><button id="touch-sprint" type="button">SPRINT</button><button id="touch-duck" type="button">DUCKEN</button></div></div>
+
+    <section class="screen visible" id="menu-screen" aria-labelledby="menu-title">
+      <div class="menu-card menu-wide"><div class="brand"><span>🐾</span> HUNDEGLÜCK <small>3D PARKOUR</small></div>
+        <p class="eyebrow">Die Würstchen warten nicht</p><h1 id="menu-title">Pfoten hoch.<br>Augen auf.</h1>
+        <p class="menu-copy">Renne über Dächer und Zäune, weiche dem Trainer aus und finde genug Würste bis zum Ziel. Hunger macht jeden Sprung schwerer.</p>
+        <div class="menu-columns"><div><label class="field-label">LEVEL WÄHLEN</label><div class="level-options" id="level-options"></div></div><div><label class="field-label" for="difficulty">SCHWIERIGKEIT</label><select id="difficulty"><option value="easy">Entspannt</option><option value="normal" selected>Normal</option><option value="hard">Pfoten-Profi</option></select></div></div>
+        <div class="menu-actions"><button class="primary-button" id="start-button" type="button">▶ Loslaufen</button><button class="secondary-button" id="settings-button" type="button">⚙ Einstellungen</button></div>
+        <p class="menu-foot">WASD laufen · Maus umsehen · Leertaste springen · Shift sprinten · C ducken · V Ich-Perspektive</p>
       </div>
-      <p class="status" id="status" role="status" aria-live="polite">Hundebilder werden geladen …</p>
-      <div class="grid" id="gallery"></div>
     </section>
+    <section class="screen" id="pause-screen" aria-labelledby="pause-title"><div class="menu-card"><p class="eyebrow">Kurz durchatmen</p><h2 id="pause-title">Pause</h2><p class="menu-copy">Dein Hund wartet.</p><div class="menu-actions"><button class="primary-button" id="resume-button" type="button">▶ Weiter</button><button class="secondary-button" id="pause-settings" type="button">⚙ Einstellungen</button><button class="secondary-button" id="restart-button" type="button">↻ Am Checkpoint starten</button><button class="text-button" id="main-menu-button" type="button">Zum Hauptmenü</button></div></div></section>
+    <section class="screen" id="result-screen" aria-labelledby="result-title"><div class="menu-card"><p class="eyebrow" id="result-kicker">Level geschafft</p><h2 id="result-title">Am Ziel!</h2><p class="menu-copy" id="result-copy"></p><div class="result-stats"><div><b id="result-time">00:00</b><span>ZEIT</span></div><div><b id="result-sausages">0</b><span>WÜRSTE</span></div><div><b id="result-score">0</b><span>PUNKTE</span></div></div><div class="menu-actions"><button class="primary-button" id="next-button" type="button">Nächstes Level →</button><button class="secondary-button" id="replay-button" type="button">↻ Noch einmal</button><button class="text-button" id="result-menu-button" type="button">Zur Levelauswahl</button></div></div></section>
+    <section class="screen" id="settings-screen" aria-labelledby="settings-title"><div class="menu-card settings-card"><button class="close-button" id="close-settings" type="button" aria-label="Schließen">×</button><p class="eyebrow">Dein Spiel, deine Regeln</p><h2 id="settings-title">Einstellungen</h2><label class="setting-row"><span>Maus-Empfindlichkeit</span><input id="sensitivity" type="range" min="0.25" max="2" step="0.05" value="0.85"></label><label class="setting-row"><span>Grafikqualität</span><select id="quality"><option value="auto">Automatisch</option><option value="high">Hoch</option><option value="medium">Mittel</option><option value="low">Niedrig</option></select></label><label class="setting-row"><span>Hungergeschwindigkeit</span><select id="hunger-rate"><option value="0.7">Langsam</option><option value="1" selected>Normal</option><option value="1.35">Schnell</option></select></label><label class="toggle-row"><span>Soundeffekte</span><input id="sound-toggle" type="checkbox" checked></label><label class="toggle-row"><span>Musik</span><input id="music-toggle" type="checkbox"></label><p class="menu-foot">Gamepad: linker Stick laufen, A springen, B ducken, rechter Stick umsehen.</p></div></section>
   </main>
-  <footer><div class="wrap">Bilder bereitgestellt von <a href="https://dog.ceo/dog-api/" target="_blank" rel="noreferrer">The Dog API</a>. Ein kleines Webprojekt zum Ausprobieren.</div></footer>
-  <script>
-    const gallery = document.querySelector("#gallery");
-    const status = document.querySelector("#status");
-    const refresh = document.querySelector("#refresh");
-    const count = 12;
-
-    function breedName(url) {
-      const match = url.match(/\/breeds\/([^/]+)/);
-      if (!match) return "Guter Hund";
-      return match[1].split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
-    }
-
-    async function loadDogs() {
-      refresh.disabled = true;
-      refresh.style.opacity = ".7";
-      status.classList.remove("error");
-      status.textContent = "Frische Hundebilder werden gesucht …";
-      gallery.replaceChildren();
-      try {
-        const response = await fetch(`https://dog.ceo/api/breeds/image/random/${count}`);
-        if (!response.ok) throw new Error("Die Bildersammlung ist gerade nicht erreichbar.");
-        const data = await response.json();
-        if (data.status !== "success" || !Array.isArray(data.message)) throw new Error("Es konnten keine Hundebilder geladen werden.");
-        data.message.forEach((url, index) => {
-          const card = document.createElement("article");
-          card.className = "dog-card";
-          const image = document.createElement("img");
-          image.className = "photo";
-          image.src = url;
-          image.alt = `Hund der Rasse ${breedName(url)}`;
-          image.loading = index < 4 ? "eager" : "lazy";
-          image.decoding = "async";
-          const caption = document.createElement("div");
-          caption.className = "caption";
-          const breed = document.createElement("span");
-          breed.className = "breed";
-          breed.textContent = breedName(url);
-          const number = document.createElement("span");
-          number.className = "number";
-          number.textContent = String(index + 1).padStart(2, "0");
-          caption.append(breed, number);
-          card.append(image, caption);
-          gallery.append(card);
-        });
-        status.textContent = `${data.message.length} Hunde sind da. Viel Freude beim Durchklicken!`;
-      } catch (error) {
-        status.textContent = `${error.message} Bitte versuche es gleich noch einmal.`;
-        status.classList.add("error");
-      } finally {
-        refresh.disabled = false;
-        refresh.style.opacity = "1";
-      }
-    }
-
-    refresh.addEventListener("click", loadDogs);
-    loadDogs();
-  </script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
